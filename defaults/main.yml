@@ -6,7 +6,7 @@ network_exporter_hostname: network_exporter
 network_exporter_network_name: monitoring_network
 network_exporter_config_dir: /var/network_exporter
 network_exporter_expose_ports:
-  - localhost:9427:9427
+  - 127.0.0.1:9427:9427
 network_exporter_extra_hosts: []
 network_exporter_docker_labels: []
 network_exporter_swarm_cluster: false
