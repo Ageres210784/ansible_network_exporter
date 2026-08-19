@@ -6,8 +6,8 @@
         state: directory
         path: "{{ network_exporter_config_dir }}"
         mode: "0755"
-        owner: root
-        group: root
+        owner: "{{ network_exporter_uid }}"
+        group: "{{ network_exporter_gid }}"
 
     - name: Ensure config file
       ansible.builtin.copy:
@@ -15,8 +15,8 @@
           {{ network_exporter_config | to_nice_yaml(indent=2) }}
         dest: "{{ network_exporter_config_dir }}/network_exporter.yml"
         mode: "0644"
-        owner: root
-        group: root
+        owner: "{{ network_exporter_uid }}"
+        group: "{{ network_exporter_gid }}"
       notify:
         - Restart network_exporter
 
@@ -36,6 +36,7 @@
               ports: "{{ network_exporter_expose_ports }}"
               extra_hosts: "{{ network_exporter_extra_hosts }}"
               labels: "{{ network_exporter_docker_labels }}"
+              user: "{{ network_exporter_uid }}:{{ network_exporter_gid }}"
               cap_add:
                 - NET_RAW
                 - NET_ADMIN
@@ -82,15 +83,15 @@
       community.docker.docker_config:
         name: network_exporter-config
         data: "{{ network_exporter_config | to_nice_yaml(indent=2) }}"
-      check_mode: yes
+      check_mode: true
       register: config_changes
-      run_once: True
+      run_once: true
 
     - name: Delete service
       community.docker.docker_swarm_service:
         state: absent
         name: "{{ network_exporter_stack_name }}_network_exporter"
-      run_once: True
+      run_once: true
       when: config_changes.changed
 
     - name: Update config
@@ -98,14 +99,14 @@
         name: network_exporter-config
         data: "{{ network_exporter_config | to_nice_yaml(indent=2) }}"
         state: present
-      run_once: True
+      run_once: true
       when: config_changes.changed
 
     - name: Deploy docker network_exporter container in swarm
       community.docker.docker_stack:
         state: present
         name: "{{ network_exporter_stack_name }}"
-        with_registry_auth: yes
+        with_registry_auth: true
         compose:
           - services:
               network_exporter:
@@ -119,6 +120,7 @@
                 extra_hosts: "{{ network_exporter_extra_hosts }}"
                 deploy: "{{ network_exporter_swarm_deploy }}"
                 networks: "{{ network_exporter_swarm_networks.keys() }}"
+                user: "{{ network_exporter_uid }}:{{ network_exporter_gid }}"
                 cap_add:
                   - NET_RAW
                   - NET_ADMIN
@@ -126,5 +128,5 @@
               network_exporter-config:
                 external: true
             networks: "{{ network_exporter_swarm_networks }}"
-      run_once: True
+      run_once: true
   when: network_exporter_swarm_cluster
