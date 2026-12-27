@@ -9,13 +9,14 @@ network_exporter_expose_ports:
   - 127.0.0.1:9427:9427
 network_exporter_extra_hosts: []
 network_exporter_docker_labels: []
+# Swarm/stack deploy is opt-in. Keep standalone Compose as the default.
 network_exporter_swarm_cluster: false
 network_exporter_stack_name: monitoring
 network_exporter_swarm_deploy:
-  mode: global
+  mode: replicated
+  replicas: 1
   placement:
-    constraints:
-      - node.labels.network_exporter == true
+    constraints: []
 network_exporter_swarm_networks:
   default:
     name: "{{ network_exporter_network_name }}"
