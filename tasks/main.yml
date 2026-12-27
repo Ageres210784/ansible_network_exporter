@@ -101,11 +101,20 @@
       run_once: True
       when: config_changes.changed
 
+    # Drop the standalone Compose container if this host is switching to Swarm.
+    - name: Remove standalone network_exporter container
+      community.docker.docker_container:
+        name: "{{ network_exporter_container_name }}"
+        state: absent
+      run_once: True
+
     - name: Deploy docker network_exporter container in swarm
       community.docker.docker_stack:
         state: present
         name: "{{ network_exporter_stack_name }}"
         with_registry_auth: yes
+        # Keep other services already deployed into the same stack.
+        prune: false
         compose:
           - services:
               network_exporter:
